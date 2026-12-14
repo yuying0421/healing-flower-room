@@ -465,6 +465,10 @@ details[open] .plus{transform:rotate(45deg)}
 <option value="一對一">一對一</option>
 <option value="還不確定，想先聊聊">還不確定，想先聊聊</option>
 </select></label>
+<div id="planChat" style="display:none; flex-direction:column; gap:14px; border:1px solid #7A6659; border-radius:4px; padding:20px 22px; background:#463529">
+<p style="margin:0; font-size:15px; line-height:1.85; color:#EDE5D8">還不確定也沒關係，先來私訊聊聊吧。告訴我你的狀況，我會陪你挑選適合的方案。</p>
+<a href="https://ig.me/m/hh.0429" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; justify-content:center; min-height:50px; padding:0 28px; background:#F7F3EC; color:#4A382E; border-radius:4px; font-size:16px; font-weight:500; letter-spacing:.08em; align-self:flex-start">前往 Instagram 私訊 @hh.0429</a>
+</div>
 
 <div style="display:flex; flex-wrap:wrap; gap:20px">
 <label style="display:flex; flex-direction:column; gap:8px; font-size:14px; letter-spacing:.08em; color:#EDE5D8; flex:1 1 200px">預約日期
@@ -614,9 +618,28 @@ var PAYMENT = {
   }
   loadSlots();
 
+  // 選「還不確定」時，隱藏其他欄位，改引導到 Instagram 私訊
+  var UNSURE = '還不確定，想先聊聊';
+  var chat = document.getElementById('planChat');
+  var planBox = f.plan.closest('label');
+  function togglePlan() {
+    var unsure = f.plan.value === UNSURE;
+    Array.prototype.forEach.call(form.children, function (el) {
+      if (el === chat) { el.style.display = unsure ? 'flex' : 'none'; return; }
+      if (el === planBox || el.tagName === 'H3') return;
+      if (unsure) {
+        if (el.getAttribute('data-d') === null) el.setAttribute('data-d', el.style.display);
+        el.style.display = 'none';
+      } else if (el.getAttribute('data-d') !== null) {
+        el.style.display = el.getAttribute('data-d'); el.removeAttribute('data-d');
+      }
+    });
+  }
+  f.plan.addEventListener('change', togglePlan);
+
   // 費用方案按鈕帶入方案
   document.querySelectorAll('[data-plan]').forEach(function (a) {
-    a.addEventListener('click', function () { f.plan.value = a.getAttribute('data-plan'); });
+    a.addEventListener('click', function () { f.plan.value = a.getAttribute('data-plan'); togglePlan(); });
   });
 
   function say(text, ok) { msg.textContent = text; msg.style.color = ok ? '#C9D6BF' : '#F0C9BE'; }
@@ -638,6 +661,7 @@ var PAYMENT = {
       note: f.note.value.trim(),
       last5: f.last5.value.trim()
     };
+    if (data.plan === UNSURE) { say('還不確定的話，請點上方按鈕到 Instagram 私訊聊聊。', false); return; }
     if (!data.name || !data.plan || !data.date || !data.slot) {
       say('請把姓名、方案、日期與時段填完整。', false); return;
     }
@@ -663,7 +687,7 @@ var PAYMENT = {
       body: JSON.stringify(data)
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (j && j.ok) {
-        form.reset(); loadSlots();
+        form.reset(); togglePlan(); loadSlots();
         say('已收到你的預約與匯款資料！我核對後會回覆確認。', true);
       } else if (j && j.error === 'full') {
         loadSlots();
